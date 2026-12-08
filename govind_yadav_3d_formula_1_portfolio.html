@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Govind Yadav — 3D Formula-1 Interactive Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Inter', sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #f9eff4;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Custom subtle scrollbars for modals */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(241, 245, 249, 0.8);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Glassmorphic UI pills */
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.16);
+    }
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .pulse-soft {
+      animation: pulseSoft 2.2s infinite ease-in-out;
+    }
+    /* Touch button active states */
+    .touch-btn:active, .touch-btn.active {
+      transform: scale(0.93);
+      background: rgba(236, 72, 153, 0.92) !important;
+      color: #ffffff !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Scene Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-pink-50 via-white to-sky-100 transition-opacity duration-500">
+    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-pink-400 to-sky-400 flex items-center justify-center shadow-lg mb-4 animate-bounce">
+      <svg class="w-9 h-9 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+      </svg>
+    </div>
+    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight">GOVIND YADAV</h1>
+    <p class="text-xs sm:text-sm font-medium text-slate-500 mt-1">Preparing 3D Circular Formula-1 Circuit...</p>
+  </div>
+
+  <!-- Aerial Circular Overview Start Overlay (Shown on Initial Load) -->
+  <div id="start-overlay" class="fixed inset-0 z-30 flex flex-col items-center justify-between p-4 sm:p-8 pointer-events-none transition-all duration-500">
+    <!-- Top Banner -->
+    <div class="glass-card rounded-3xl px-5 py-3.5 sm:px-7 sm:py-4 text-center max-w-xl pointer-events-auto mt-14 sm:mt-12 border border-white/95 shadow-xl">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-pink-100 to-sky-100 text-[11px] font-extrabold text-slate-700 mb-1.5">
+        <span>🏁 INTERACTIVE 3D PORTFOLIO CIRCUIT</span>
+        <span>•</span>
+        <span>12 RESUME CHECKPOINTS</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">GOVIND YADAV</h1>
+      <p class="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5">
+        AI &amp; ML Engineer • 3rd-Year B.Tech CSE (AI &amp; ML) • 2026 Salesforce Champion
+      </p>
+    </div>
+
+    <!-- Bottom Launch Controls & F1 Car Livery Selector -->
+    <div class="glass-card rounded-3xl p-4 sm:p-6 max-w-xl w-full pointer-events-auto mb-2 sm:mb-4 border border-white/95 shadow-2xl">
+      <!-- Car Livery Picker -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-200/80">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Select Your F1 Car:</span>
+        <div class="flex items-center gap-2" id="livery-selector">
+          <button data-livery="0" class="livery-btn active px-3 py-1.5 rounded-xl text-xs font-bold border-2 border-pink-500 bg-pink-50 text-pink-700 cursor-pointer transition flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-gradient-to-r from-pink-400 to-sky-400"></span>Pastel Aero
+          </button>
+          <button data-livery="1" class="livery-btn px-3 py-1.5 rounded-xl text-xs font-bold border-2 border-transparent bg-slate-100 text-slate-700 hover:bg-emerald-50 cursor-pointer transition flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-500"></span>Cyber Emerald
+          </button>
+          <button data-livery="2" class="livery-btn px-3 py-1.5 rounded-xl text-xs font-bold border-2 border-transparent bg-slate-100 text-slate-700 hover:bg-rose-50 cursor-pointer transition flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-gradient-to-r from-rose-500 to-amber-400"></span>Scuderia Gold
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Action Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button id="btn-start-race" class="sm:col-span-2 bg-gradient-to-r from-pink-500 via-rose-500 to-sky-500 text-white py-3.5 px-5 rounded-2xl text-sm sm:text-base font-black shadow-lg hover:opacity-95 active:scale-[0.98] transition cursor-pointer flex items-center justify-center gap-2 pulse-soft">
+          <span>🏎️ START RACE (Drive)</span>
+        </button>
+        <button id="btn-start-autocruise" class="bg-slate-900 text-white py-3.5 px-4 rounded-2xl text-xs sm:text-sm font-extrabold shadow hover:bg-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5">
+          <span>✨ Auto-Cruise Tour</span>
+        </button>
+      </div>
+      <div class="mt-2.5 flex items-center justify-between text-[11px] font-medium text-slate-500 px-1">
+        <span>Drive with <strong>W A S D / Arrows</strong> + <strong>Space</strong> Nitro</span>
+        <button id="btn-start-resume" class="text-sky-600 font-bold hover:underline cursor-pointer">View Quick Resume →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- F1 Race Start Lights Overlay (3 - 2 - 1 - GO!) -->
+  <div id="countdown-overlay" class="fixed inset-0 z-30 hidden items-center justify-center pointer-events-none">
+    <div class="glass-card px-8 py-5 rounded-3xl flex flex-col items-center gap-3 shadow-2xl border-2 border-white">
+      <div class="flex items-center gap-3" id="start-lights-row">
+        <span class="start-light w-6 h-6 rounded-full bg-slate-300 transition-colors duration-150"></span>
+        <span class="start-light w-6 h-6 rounded-full bg-slate-300 transition-colors duration-150"></span>
+        <span class="start-light w-6 h-6 rounded-full bg-slate-300 transition-colors duration-150"></span>
+      </div>
+      <div id="countdown-text" class="text-3xl sm:text-4xl font-black text-slate-900 tracking-wider">READY</div>
+    </div>
+  </div>
+
+  <!-- Top HUD Navigation Bar -->
+  <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none flex flex-col gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Brand & Section Pills -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
+        <div class="glass-pill px-3 py-1.5 rounded-full flex items-center gap-2 mr-1">
+          <span class="w-2.5 h-2.5 rounded-full bg-pink-500 inline-block"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block -ml-1"></span>
+          <span class="text-xs sm:text-sm font-extrabold text-slate-800 tracking-tight">GOVIND YADAV</span>
+        </div>
+
+        <!-- Section Teleporter Pills -->
+        <nav id="nav-pills" class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+          <button data-zone="0" class="nav-pill glass-pill px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 hover:bg-pink-500 hover:text-white transition cursor-pointer flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>Start
+          </button>
+          <button data-zone="1" class="nav-pill glass-pill px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 hover:bg-sky-500 hover:text-white transition cursor-pointer flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-500"></span>Education
+          </button>
+          <button data-zone="3" class="nav-pill glass-pill px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 hover:bg-pink-500 hover:text-white transition cursor-pointer flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-pink-500"></span>Experience
+          </button>
+          <button data-zone="5" class="nav-pill glass-pill px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 hover:bg-indigo-500 hover:text-white transition cursor-pointer flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>Projects
+          </button>
+          <button data-zone="9" class="nav-pill glass-pill px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 hover:bg-emerald-500 hover:text-white transition cursor-pointer flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>Skills
+          </button>
+          <button data-zone="10" class="nav-pill glass-pill px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 hover:bg-amber-500 hover:text-white transition cursor-pointer flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>Certifications
+          </button>
+          <button data-zone="11" class="nav-pill glass-pill px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 hover:bg-rose-500 hover:text-white transition cursor-pointer flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>Achievements
+          </button>
+        </nav>
+      </div>
+
+      <!-- Right: Action Buttons (Aerial Track View, Auto-Cruise, Restart, Resume Card) -->
+      <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+        <button id="btn-overview-cam" class="glass-pill px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 hover:bg-indigo-500 hover:text-white transition cursor-pointer flex items-center gap-1" title="View Full Circular Circuit from Above">
+          <span>🛰️ Track View</span>
+        </button>
+
+        <button id="btn-autopilot" class="glass-pill px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 hover:bg-sky-500 hover:text-white transition cursor-pointer flex items-center gap-1.5" title="Toggle Automated Portfolio Tour">
+          <span id="autopilot-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="autopilot-label">Auto-Cruise: OFF</span>
+        </button>
+
+        <button id="btn-restart" class="glass-pill px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 hover:bg-slate-800 hover:text-white transition cursor-pointer flex items-center gap-1" title="Reset Car to Starting Grid">
+          <span>↺ Reset</span>
+        </button>
+
+        <button id="btn-resume-modal" class="bg-gradient-to-r from-pink-500 to-sky-500 text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md hover:opacity-95 transition cursor-pointer flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Resume Card</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Circular Track Radar / Mini-Map (Interactive Checkpoint Click Teleport) -->
+  <div id="circular-radar-card" class="fixed top-20 right-3 sm:right-4 z-20 glass-pill rounded-2xl p-2.5 sm:p-3 pointer-events-auto shadow-lg hidden sm:flex flex-col items-center">
+    <div class="w-full flex items-center justify-between text-[10px] font-extrabold text-slate-600 mb-1 px-1">
+      <span>CIRCUIT RADAR</span>
+      <span id="lap-counter" class="text-pink-600">LAP 1</span>
+    </div>
+    <canvas id="circular-minimap" width="148" height="148" class="cursor-pointer rounded-xl"></canvas>
+    <span class="text-[9px] font-semibold text-slate-400 mt-1">Click any dot to teleport</span>
+  </div>
+
+  <!-- Proximity Milestone Card (Appears automatically near any gantry billboard) -->
+  <div id="proximity-hud" class="fixed bottom-28 sm:bottom-8 left-3 sm:left-6 z-20 max-w-xs sm:max-w-sm pointer-events-auto transition-all duration-300 opacity-0 translate-y-4 pointer-events-none">
+    <div class="glass-card rounded-2xl p-4 border-l-4 border-pink-500">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <span id="prox-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-pink-100 text-pink-700">MILESTONE 01 / 12</span>
+        <span id="prox-year" class="text-xs font-bold text-sky-600">2026</span>
+      </div>
+      <h3 id="prox-title" class="text-sm sm:text-base font-extrabold text-slate-800 leading-snug">GOVIND YADAV</h3>
+      <p id="prox-subtitle" class="text-xs font-medium text-slate-600 mt-0.5 line-clamp-2">3rd-Year B.Tech CSE (AI & ML) Student • AI Engineer & Python Developer</p>
+      <div class="mt-3 flex items-center gap-2">
+        <button id="btn-inspect-milestone" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-pink-600 transition cursor-pointer flex items-center gap-1.5">
+          <span>Inspect Details</span>
+          <span class="text-[10px] opacity-75">[E]</span>
+        </button>
+        <button id="btn-next-milestone" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition cursor-pointer">
+          Next →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-Right Speedometer, Track Progress & Controls Hint -->
+  <div class="fixed bottom-28 sm:bottom-8 right-3 sm:right-6 z-20 pointer-events-none flex flex-col items-end gap-2">
+    <!-- Controls Helper Pill (Desktop) -->
+    <div class="hidden md:flex glass-pill px-3 py-1.5 rounded-full items-center gap-2 text-[11px] font-semibold text-slate-600">
+      <span><kbd class="px-1.5 py-0.5 bg-slate-100 rounded border border-slate-300 font-bold text-slate-800">W A S D</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-100 rounded border border-slate-300 font-bold text-slate-800">Arrows</kbd> Drive</span>
+      <span class="text-slate-300">•</span>
+      <span><kbd class="px-1.5 py-0.5 bg-slate-100 rounded border border-slate-300 font-bold text-slate-800">Space</kbd> Nitro</span>
+      <span class="text-slate-300">•</span>
+      <span><kbd class="px-1.5 py-0.5 bg-slate-100 rounded border border-slate-300 font-bold text-slate-800">E</kbd> Inspect</span>
+    </div>
+
+    <!-- Speedometer & Track Progress Card -->
+    <div class="glass-pill rounded-2xl p-3 sm:p-4 min-w-[185px] sm:min-w-[220px]">
+      <div class="flex items-baseline justify-between">
+        <div>
+          <span id="speed-value" class="text-2xl sm:text-3xl font-black text-slate-800 tabular-nums">0</span>
+          <span class="text-[11px] font-bold text-slate-400 ml-1">KM/H</span>
+        </div>
+        <span id="nitro-indicator" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">READY</span>
+      </div>
+      <!-- Progress Bar -->
+      <div class="mt-2.5">
+        <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+          <span id="current-zone-label">START GRID</span>
+          <span id="progress-percent">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
+          <div id="track-progress-bar" class="h-full bg-gradient-to-r from-pink-500 via-purple-500 to-sky-500 rounded-full transition-all duration-150" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile / Touch Driving Controls (Visible on small screens or touch devices) -->
+  <div id="touch-controls" class="fixed bottom-3 left-3 right-3 z-20 flex sm:hidden items-center justify-between pointer-events-none">
+    <!-- Left / Right Steering -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="touch-left" class="touch-btn glass-pill w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800 font-black text-xl shadow-md">◀</button>
+      <button id="touch-right" class="touch-btn glass-pill w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800 font-black text-xl shadow-md">▶</button>
+    </div>
+    <!-- Nitro, Brake & Accelerate -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="touch-nitro" class="touch-btn glass-pill px-3 h-14 rounded-2xl flex items-center justify-center text-sky-600 font-extrabold text-xs shadow-md">NITRO</button>
+      <button id="touch-brake" class="touch-btn glass-pill w-13 h-14 px-3 rounded-2xl flex items-center justify-center text-rose-600 font-extrabold text-xs shadow-md">REV</button>
+      <button id="touch-gas" class="touch-btn bg-gradient-to-t from-pink-500 to-rose-400 text-white w-16 h-14 rounded-2xl flex items-center justify-center font-extrabold text-xs shadow-lg">GAS</button>
+    </div>
+  </div>
+
+  <!-- Milestone Detail Modal -->
+  <div id="detail-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl max-w-lg w-full p-6 sm:p-7 relative max-h-[85vh] overflow-y-auto custom-scroll">
+      <button id="close-detail-modal" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer transition">✕</button>
+      <div class="flex items-center gap-2 mb-2">
+        <span id="modal-category" class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-pink-100 text-pink-700">CATEGORY</span>
+        <span id="modal-date" class="text-xs font-bold text-slate-500">2026</span>
+      </div>
+      <h2 id="modal-title" class="text-xl sm:text-2xl font-black text-slate-800 leading-tight">Milestone Title</h2>
+      <p id="modal-org" class="text-sm font-bold text-sky-600 mt-1">Organization / Tech Stack</p>
+      <div id="modal-body" class="mt-4 space-y-2.5 text-sm text-slate-600 leading-relaxed"></div>
+      <div class="mt-6 pt-4 border-t border-slate-200/80 flex items-center justify-between">
+        <button id="modal-prev-btn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition">← Previous Stop</button>
+        <button id="modal-next-btn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-xs font-bold cursor-pointer shadow hover:opacity-95 transition">Drive to Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Resume Summary Card Modal -->
+  <div id="resume-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl max-w-3xl w-full p-6 sm:p-8 relative max-h-[88vh] overflow-y-auto custom-scroll">
+      <button id="close-resume-modal" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer transition">✕</button>
+
+      <!-- Header -->
+      <div class="border-b border-slate-200 pb-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-pink-100 to-sky-100 text-xs font-extrabold text-slate-700 mb-2">
+          <span>3rd-Year B.Tech CSE (AI & ML)</span>
+          <span>•</span>
+          <span>2026 Salesforce Agentblazer Champion</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900">GOVIND YADAV</h2>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm font-medium text-slate-600 mt-1.5">
+          <span>📍 Noida, Uttar Pradesh</span>
+          <span>📞 9718523313</span>
+          <span>✉️ ysulabh177@gmail.com</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
+          Driven and innovative 3rd-year B.Tech CSE (AI & ML) student with a strong foundation in Artificial Intelligence, Python, and Full-Stack Development. Active competitive programmer with a CodeChef Diamond Badge (1,000+ problems solved), passionate about machine learning models, Django, and Next.js.
+        </p>
+      </div>
+
+      <!-- Two Column Body -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5">
+        <!-- Left Column -->
+        <div class="space-y-5">
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-sky-600 mb-2">Education</h3>
+            <div class="space-y-2.5">
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="font-bold text-slate-800 text-sm">B.Tech in CSE (AI & ML) — 3rd Year</div>
+                <div class="text-xs text-slate-600">IEC College of Engineering and Technology (AKTU)</div>
+                <div class="text-[11px] font-semibold text-pink-600 mt-0.5">Expected Graduation: 2028</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="font-bold text-slate-800 text-sm">Diploma in Information Technology</div>
+                <div class="text-xs text-slate-600">Govt Polytechnic Ghaziabad</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-pink-600 mb-2">Experience (2026)</h3>
+            <div class="space-y-2.5">
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="font-bold text-slate-800 text-sm">Machine Learning Virtual Intern — CodeAlpha</div>
+                <p class="text-xs text-slate-600 mt-1">Applied ML algorithms for dataset preprocessing, predictive modeling, data validation, and model accuracy testing.</p>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="font-bold text-slate-800 text-sm">Software Development Virtual Intern — Codec Technologies</div>
+                <p class="text-xs text-slate-600 mt-1">Developed and optimized Python software components, debugging and streamlining backend logic.</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-rose-600 mb-2">Achievements</h3>
+            <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4">
+              <li><strong>Salesforce Agentblazer Champion (2026):</strong> Explorer Rank on Trailhead with 34 badges & 6,000+ points.</li>
+              <li><strong>CodeChef Diamond Badge:</strong> Solved 1,000+ competitive programming challenges.</li>
+              <li><strong>Active Member, Human Value Cell:</strong> Contributing to initiatives & events at IEC Group.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="space-y-5">
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-indigo-600 mb-2">Key AI & Python Projects</h3>
+            <div class="space-y-2 text-xs">
+              <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                <span class="font-bold text-slate-800">Apna GPT:</span> Custom Transformer Language Model built from scratch in Python (Tokenization, Self-Attention).
+              </div>
+              <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                <span class="font-bold text-slate-800">RAG System:</span> Retrieval-Augmented Generation pipeline with FAISS, Embeddings & Semantic Chunking.
+              </div>
+              <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                <span class="font-bold text-slate-800">AI Agent & MCP Server:</span> Autonomous multi-step reasoning agent + Model Context Protocol server.
+              </div>
+              <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                <span class="font-bold text-slate-800">LLM Evaluation (Evals) Pipeline:</span> Automated benchmarking suite for LLM accuracy & reliability.
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-emerald-600 mb-2">Technical Skills</h3>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">Python</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">SQL</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">HTML/CSS</span>
+              <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-semibold">PyTorch</span>
+              <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-semibold">LangChain</span>
+              <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-semibold">Transformers</span>
+              <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-semibold">FAISS</span>
+              <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-semibold">MCP SDK</span>
+              <span class="px-2.5 py-1 rounded-lg bg-pink-100 text-pink-800 text-[11px] font-semibold">Django</span>
+              <span class="px-2.5 py-1 rounded-lg bg-pink-100 text-pink-800 text-[11px] font-semibold">FastAPI</span>
+              <span class="px-2.5 py-1 rounded-lg bg-pink-100 text-pink-800 text-[11px] font-semibold">Next.js</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">Scikit-Learn</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">NumPy & Pandas</span>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-amber-600 mb-2">Certifications</h3>
+            <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+              <li><strong>NASA:</strong> Open Science 101 & Open Science Essentials (Nov 2026)</li>
+              <li><strong>Google / Coursera:</strong> Intro to GenAI, Prompting, AI Literacy & Productivity (Jul 2026)</li>
+              <li><strong>IBM:</strong> Machine Learning with Python (Oct 2026) & AI Ethics</li>
+              <li><strong>Anthropic & Aspire:</strong> Claude 101 & 2026 Aspire Leaders Program (40 Hours)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * GOVIND YADAV — 3D FORMULA-1 INTERACTIVE PORTFOLIO
+     * Complete single-file Three.js implementation featuring:
+     * - Live orbiting Aerial Overview of the closed circular circuit on load
+     * - Start Race / Auto-Cruise launch screen with 3 F1 car liveries & 3-2-1-GO lights
+     * - High-DPI HTML5 Canvas overhead highway gantry billboards for all 12 resume milestones
+     * - Interactive Circular Track Mini-Map Radar & AI rival cars
+     */
+
+    // =========================================================================
+    // 1. RESUME DATA MILESTONES (All 12 Stops Around the Circular Circuit)
+    // =========================================================================
+    const MILESTONES = [
+      {
+        id: 0,
+        t: 0.045,
+        category: "WELCOME • PROFILE",
+        year: "2026",
+        title: "GOVIND YADAV",
+        subtitle: "3rd-Year B.Tech CSE (AI & ML) • AI & Full-Stack Engineer",
+        org: "Noida, Uttar Pradesh • ysulabh177@gmail.com • 9718523313",
+        badgeColor: "#ec4899",
+        bullets: [
+          "Driven and innovative 3rd-year B.Tech CSE (AI & ML) student with a strong foundation in Artificial Intelligence, Python, and Full-Stack Development.",
+          "Recognized as a 2026 Salesforce Agentblazer Champion and active competitive programmer with a CodeChef Diamond Badge (1,000+ problems solved).",
+          "Passionate about leveraging machine learning models, Django, FastAPI, and Next.js to architect intelligent, scalable real-world applications."
+        ]
+      },
+      {
+        id: 1,
+        t: 0.125,
+        category: "EDUCATION • DIPLOMA",
+        year: "FOUNDATION",
+        title: "Diploma in Information Technology",
+        subtitle: "Govt Polytechnic Ghaziabad",
+        org: "Information Technology & Core Programming",
+        badgeColor: "#3b82f6",
+        bullets: [
+          "Completed Diploma in Information Technology from Govt Polytechnic Ghaziabad.",
+          "Built core engineering fundamentals in Python, SQL, HTML/CSS, data structures, and software design."
+        ]
+      },
+      {
+        id: 2,
+        t: 0.205,
+        category: "EDUCATION • B.TECH",
+        year: "2024 – 2028",
+        title: "B.Tech in CSE (AI & ML)",
+        subtitle: "IEC College of Engineering and Technology (AKTU)",
+        org: "3rd Year • Expected Graduation: 2028",
+        badgeColor: "#2563eb",
+        bullets: [
+          "Currently pursuing Bachelor of Technology in Computer Science & Engineering (Artificial Intelligence & Machine Learning).",
+          "Active Member of the Human Value Cell, contributing to technical initiatives and campus events at IEC Group."
+        ]
+      },
+      {
+        id: 3,
+        t: 0.285,
+        category: "EXPERIENCE • INTERNSHIP",
+        year: "2026",
+        title: "Machine Learning Virtual Intern",
+        subtitle: "CodeAlpha",
+        org: "Predictive Modeling & Data Pipelines",
+        badgeColor: "#ec4899",
+        bullets: [
+          "Applied machine learning algorithms to analyze and preprocess real-world datasets for predictive modeling.",
+          "Implemented robust data validation and testing protocols to ensure accuracy and reliability of deployed models."
+        ]
+      },
+      {
+        id: 4,
+        t: 0.365,
+        category: "EXPERIENCE • INTERNSHIP",
+        year: "2026",
+        title: "Software Development Virtual Intern",
+        subtitle: "Codec Technologies",
+        org: "Python Backend & Software Optimization",
+        badgeColor: "#db2777",
+        bullets: [
+          "Collaborated in a remote engineering environment to develop and optimize modular software components using Python.",
+          "Assisted in debugging and streamlining backend logic for internal project applications."
+        ]
+      },
+      {
+        id: 5,
+        t: 0.445,
+        category: "KEY PROJECT • GEN AI",
+        year: "LLM ARCHITECTURE",
+        title: "Apna GPT (Custom Transformer)",
+        subtitle: "Python • Machine Learning • Generative AI",
+        org: "Built From Scratch — Tokenization & Self-Attention",
+        badgeColor: "#6366f1",
+        bullets: [
+          "Built a GPT-style language model from scratch in Python, implementing custom tokenization, multi-head self-attention mechanisms, and transformer blocks.",
+          "Trained and tested the autoregressive architecture to generate coherent text and solidify core LLM fundamentals."
+        ]
+      },
+      {
+        id: 6,
+        t: 0.525,
+        category: "KEY PROJECT • NLP",
+        year: "VECTOR SEARCH",
+        title: "Retrieval-Augmented Generation (RAG)",
+        subtitle: "Python • NLP • Embeddings • FAISS",
+        org: "Grounded Document Question-Answering System",
+        badgeColor: "#4f46e5",
+        bullets: [
+          "Developed an end-to-end RAG pipeline to retrieve relevant context from external documents and ground large language model responses.",
+          "Implemented semantic document chunking and vector similarity search to boost factual accuracy and eliminate hallucinations."
+        ]
+      },
+      {
+        id: 7,
+        t: 0.605,
+        category: "KEY PROJECT • AGENTIC AI",
+        year: "AUTONOMOUS TOOLS",
+        title: "Autonomous AI Agent & MCP Server",
+        subtitle: "Python • MCP SDK • Prompt Engineering • APIs",
+        org: "Multi-Step Reasoning & Model Context Protocol",
+        badgeColor: "#7c3aed",
+        bullets: [
+          "Engineered an AI Agent capable of dynamic tool use, multi-step reasoning, and structured autonomous task execution.",
+          "Implemented an MCP Server following the Model Context Protocol specification to expose standardized tools and resources to AI clients."
+        ]
+      },
+      {
+        id: 8,
+        t: 0.685,
+        category: "KEY PROJECT • BENCHMARKING",
+        year: "AI RELIABILITY",
+        title: "LLM Evaluation (Evals) Pipeline",
+        subtitle: "Python • Generative AI • Data Analysis",
+        org: "Automated Quality & Accuracy Benchmarking",
+        badgeColor: "#8b5cf6",
+        bullets: [
+          "Created a systematic evaluation pipeline to test and benchmark LLM outputs for accuracy, relevance, and reliability.",
+          "Structured automated test cases and checks to identify failure modes and guide iterative prompt and model improvements."
+        ]
+      },
+      {
+        id: 9,
+        t: 0.765,
+        category: "TECHNICAL ARSENAL",
+        year: "FULL-STACK & AI",
+        title: "Core Tech Stack & Frameworks",
+        subtitle: "Python • PyTorch • LangChain • Django • Next.js",
+        org: "AI/ML, Web Frameworks & Developer Tools",
+        badgeColor: "#10b981",
+        bullets: [
+          "Languages & Data: Python, SQL, HTML, CSS, NumPy, Pandas, Seaborn, Matplotlib.",
+          "AI & LLM Ecosystem: PyTorch, Scikit-Learn, LangChain, Hugging Face Transformers, FAISS, MCP SDK, NLP & Prompt Engineering.",
+          "Web & Platforms: Django, FastAPI, Next.js, Tkinter, Git, GitHub, Jupyter, Salesforce."
+        ]
+      },
+      {
+        id: 10,
+        t: 0.845,
+        category: "GLOBAL CERTIFICATIONS",
+        year: "2026 CREDENTIALS",
+        title: "NASA, Google, IBM & Anthropic",
+        subtitle: "13+ Verified Industry & Research Certifications",
+        org: "Open Science, Generative AI, ML & AI Ethics",
+        badgeColor: "#f59e0b",
+        bullets: [
+          "NASA (Nov 2026): Open Science 101 & Open Science Essentials.",
+          "Google & Coursera (Jul 2026): Intro to Generative AI, Intro to AI, Art of Prompting, AI Literacy & Use AI Responsibly.",
+          "IBM, Anthropic & Aspire: Machine Learning with Python (IBM), AI Ethics, Claude 101 (Anthropic), and 2026 Aspire Leaders Program (40 Hours)."
+        ]
+      },
+      {
+        id: 11,
+        t: 0.925,
+        category: "FINISH • ACHIEVEMENTS",
+        year: "CHAMPIONSHIP PODIUM",
+        title: "Salesforce Champion & CodeChef Diamond",
+        subtitle: "1,000+ Problems Solved • 34 Trailhead Badges",
+        org: "Leadership & Competitive Programming Excellence",
+        badgeColor: "#e11d48",
+        bullets: [
+          "Salesforce Agentblazer Champion (2026): Achieved Explorer Rank on Trailhead with 34 badges and over 6,000 points.",
+          "CodeChef Diamond Badge: Demonstrated advanced algorithmic problem-solving by resolving over 1,000 competitive programming challenges.",
+          "Active Member, Human Value Cell at IEC Group — ready to build impactful AI & Full-Stack products!"
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, CAMERA, RENDERER & SOFT PASTEL SKY DOME
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xf7edf2, 0.0014);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 1400);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    // Procedural Pastel Marble Sky Dome
+    function createPastelSkyTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 1024, 512);
+      grad.addColorStop(0, '#fdf2f8');
+      grad.addColorStop(0.35, '#f5f7ff');
+      grad.addColorStop(0.7, '#eef8fc');
+      grad.addColorStop(1, '#fdf4ff');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      const blobs = [
+        { x: 220, y: 170, r: 190, color: 'rgba(244, 114, 182, 0.12)' },
+        { x: 520, y: 120, r: 230, color: 'rgba(125, 211, 252, 0.14)' },
+        { x: 820, y: 200, r: 210, color: 'rgba(251, 207, 232, 0.16)' },
+        { x: 380, y: 310, r: 180, color: 'rgba(187, 247, 208, 0.12)' },
+        { x: 700, y: 340, r: 170, color: 'rgba(196, 181, 253, 0.12)' }
+      ];
+      blobs.forEach(b => {
+        const rg = ctx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.r);
+        rg.addColorStop(0, b.color);
+        rg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(750, 32, 24),
+      new THREE.MeshBasicMaterial({ map: createPastelSkyTexture(), side: THREE.BackSide, depthWrite: false })
+    );
+    scene.add(skyDome);
+
+    // Three-Point Soft Daylight Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5b8, 0.92);
+    hemiLight.position.set(0, 100, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffaf5, 0.85);
+    dirLight.position.set(110, 180, 90);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 10;
+    dirLight.shadow.camera.far = 520;
+    const dShadow = 210;
+    dirLight.shadow.camera.left = -dShadow;
+    dirLight.shadow.camera.right = dShadow;
+    dirLight.shadow.camera.top = dShadow;
+    dirLight.shadow.camera.bottom = -dShadow;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    // Ground Meadow Plane
+    const groundMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1600, 1600),
+      new THREE.MeshLambertMaterial({ color: 0xc2ccb8 })
+    );
+    groundMesh.rotation.x = -Math.PI / 2;
+    groundMesh.position.y = -0.06;
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
+
+    // =========================================================================
+    // 3. CLOSED CIRCULAR 3D RACE TRACK SPLINE, ASPHALT, CURBS & GUARDRAILS
+    // =========================================================================
+    const TRACK_WIDTH = 14.5;
+    const TRACK_SEGMENTS = 1600;
+    const CIRCUIT_RADIUS_X = 145;
+    const CIRCUIT_RADIUS_Z = 145;
+
+    const controlPoints = [];
+    const numControl = 36;
+    for (let i = 0; i < numControl; i++) {
+      const theta = (i / numControl) * Math.PI * 2;
+      const radialWave = Math.sin(theta * 4) * 9 + Math.cos(theta * 3) * 6;
+      const rX = CIRCUIT_RADIUS_X + radialWave;
+      const rZ = CIRCUIT_RADIUS_Z + radialWave;
+      const x = Math.cos(theta) * rX;
+      const z = Math.sin(theta) * rZ;
+      controlPoints.push(new THREE.Vector3(x, 0, z));
+    }
+    const trackCurve = new THREE.CatmullRomCurve3(controlPoints, true, 'centripetal', 0.5);
+    const trackLength = trackCurve.getLength();
+
+    function getTrackFrame(t) {
+      const wrappedT = ((t % 1) + 1) % 1;
+      const pos = trackCurve.getPointAt(wrappedT);
+      const tangent = trackCurve.getTangentAt(wrappedT).normalize();
+      const up = new THREE.Vector3(0, 1, 0);
+      const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
+      return { pos, tangent, right };
+    }
+
+    function buildTrackMeshes() {
+      const roadPositions = [];
+      const roadUvs = [];
+      const roadIndices = [];
+
+      const leftCurbGeo = new THREE.BufferGeometry();
+      const rightCurbGeo = new THREE.BufferGeometry();
+      const leftCurbPos = [], leftCurbColors = [], leftCurbIdx = [];
+      const rightCurbPos = [], rightCurbColors = [], rightCurbIdx = [];
+
+      const shoulderPos = [], shoulderIdx = [];
+
+      const halfW = TRACK_WIDTH / 2;
+      const curbW = 1.15;
+      const shoulderW = 4.2;
+
+      const blueColor = new THREE.Color(0x60a5fa);
+      const pinkColor = new THREE.Color(0xf472b6);
+      const whiteColor = new THREE.Color(0xffffff);
+
+      for (let i = 0; i <= TRACK_SEGMENTS; i++) {
+        const t = i / TRACK_SEGMENTS;
+        const { pos, right } = getTrackFrame(t);
+
+        const lEdge = pos.clone().addScaledVector(right, -halfW);
+        const rEdge = pos.clone().addScaledVector(right, halfW);
+        roadPositions.push(lEdge.x, 0.02, lEdge.z, rEdge.x, 0.02, rEdge.z);
+        roadUvs.push(0, t * 140, 1, t * 140);
+
+        const lSh = pos.clone().addScaledVector(right, -(halfW + curbW + shoulderW));
+        const rSh = pos.clone().addScaledVector(right, halfW + curbW + shoulderW);
+        shoulderPos.push(lSh.x, -0.02, lSh.z, rSh.x, -0.02, rSh.z);
+
+        const lCurbOut = pos.clone().addScaledVector(right, -(halfW + curbW));
+        const rCurbOut = pos.clone().addScaledVector(right, halfW + curbW);
+
+        leftCurbPos.push(lCurbOut.x, 0.04, lCurbOut.z, lEdge.x, 0.04, lEdge.z);
+        rightCurbPos.push(rEdge.x, 0.04, rEdge.z, rCurbOut.x, 0.04, rCurbOut.z);
+
+        const isAlt = Math.floor(i / 4) % 2 === 0;
+        const lCol = isAlt ? blueColor : whiteColor;
+        const rCol = isAlt ? pinkColor : whiteColor;
+
+        leftCurbColors.push(lCol.r, lCol.g, lCol.b, lCol.r, lCol.g, lCol.b);
+        rightCurbColors.push(rCol.r, rCol.g, rCol.b, rCol.r, rCol.g, rCol.b);
+
+        if (i < TRACK_SEGMENTS) {
+          const base = i * 2;
+          roadIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          shoulderIdx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          leftCurbIdx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          rightCurbIdx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        }
+      }
+
+      const roadCanvas = document.createElement('canvas');
+      roadCanvas.width = 512;
+      roadCanvas.height = 512;
+      const rCtx = roadCanvas.getContext('2d');
+      rCtx.fillStyle = '#4b5058';
+      rCtx.fillRect(0, 0, 512, 512);
+
+      for (let n = 0; n < 3500; n++) {
+        rCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.05)';
+        rCtx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+      }
+      rCtx.fillStyle = '#f8fafc';
+      rCtx.fillRect(24, 0, 12, 512);
+      rCtx.fillRect(476, 0, 12, 512);
+      rCtx.fillRect(250, 40, 12, 180);
+      rCtx.fillRect(250, 296, 12, 180);
+
+      const roadTex = new THREE.CanvasTexture(roadCanvas);
+      roadTex.wrapS = THREE.RepeatWrapping;
+      roadTex.wrapT = THREE.RepeatWrapping;
+      roadTex.anisotropy = 8;
+
+      const roadGeo = new THREE.BufferGeometry();
+      roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(roadPositions, 3));
+      roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roadUvs, 2));
+      roadGeo.setIndex(roadIndices);
+      roadGeo.computeVertexNormals();
+
+      const roadMesh = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({
+        map: roadTex,
+        roughness: 0.85,
+        metalness: 0.05
+      }));
+      roadMesh.receiveShadow = true;
+      scene.add(roadMesh);
+
+      const shGeo = new THREE.BufferGeometry();
+      shGeo.setAttribute('position', new THREE.Float32BufferAttribute(shoulderPos, 3));
+      shGeo.setIndex(shoulderIdx);
+      shGeo.computeVertexNormals();
+      const shMesh = new THREE.Mesh(shGeo, new THREE.MeshLambertMaterial({ color: 0xe6d5b8 }));
+      shMesh.receiveShadow = true;
+      scene.add(shMesh);
+
+      leftCurbGeo.setAttribute('position', new THREE.Float32BufferAttribute(leftCurbPos, 3));
+      leftCurbGeo.setAttribute('color', new THREE.Float32BufferAttribute(leftCurbColors, 3));
+      leftCurbGeo.setIndex(leftCurbIdx);
+      leftCurbGeo.computeVertexNormals();
+      scene.add(new THREE.Mesh(leftCurbGeo, new THREE.MeshLambertMaterial({ vertexColors: true })));
+
+      rightCurbGeo.setAttribute('position', new THREE.Float32BufferAttribute(rightCurbPos, 3));
+      rightCurbGeo.setAttribute('color', new THREE.Float32BufferAttribute(rightCurbColors, 3));
+      rightCurbGeo.setIndex(rightCurbIdx);
+      rightCurbGeo.computeVertexNormals();
+      scene.add(new THREE.Mesh(rightCurbGeo, new THREE.MeshLambertMaterial({ vertexColors: true })));
+
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.45, roughness: 0.35 });
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5, roughness: 0.4 });
+      const postGeo = new THREE.BoxGeometry(0.18, 1.05, 0.18);
+
+      const railOffset = halfW + curbW + 1.4;
+      for (let i = 0; i < TRACK_SEGMENTS; i += 8) {
+        const t = i / TRACK_SEGMENTS;
+        const { pos, tangent, right } = getTrackFrame(t);
+        const angle = Math.atan2(tangent.x, tangent.z);
+
+        [-1, 1].forEach(side => {
+          const pPos = pos.clone().addScaledVector(right, side * railOffset);
+          const post = new THREE.Mesh(postGeo, postMat);
+          post.position.set(pPos.x, 0.5, pPos.z);
+          post.rotation.y = angle;
+          post.castShadow = true;
+          scene.add(post);
+
+          const nextT = ((i + 8) % TRACK_SEGMENTS) / TRACK_SEGMENTS;
+          const nextF = getTrackFrame(nextT);
+          const nextP = nextF.pos.clone().addScaledVector(nextF.right, side * railOffset);
+          const segLen = pPos.distanceTo(nextP);
+          const mid = pPos.clone().add(nextP).multiplyScalar(0.5);
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, segLen + 0.1), railMat);
+          beam.position.set(mid.x, 0.72, mid.z);
+          beam.lookAt(nextP.x, 0.72, nextP.z);
+          scene.add(beam);
+        });
+      }
+    }
+    buildTrackMeshes();
+
+    // Central Infield Plaza Monument ("GOVIND YADAV — AI & ML CIRCUIT") visible in Aerial Overview
+    function buildCenterInfieldPlaza() {
+      const plazaGroup = new THREE.Group();
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(36, 38, 0.4, 48),
+        new THREE.MeshLambertMaterial({ color: 0xf8fafc })
+      );
+      pad.position.y = 0.15;
+      pad.receiveShadow = true;
+      plazaGroup.add(pad);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(36.2, 38.5, 48),
+        new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.37;
+      plazaGroup.add(ring);
+
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 1024;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(512, 512, 490, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.arc(512, 512, 455, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 86px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('GOVIND YADAV', 512, 460);
+
+      ctx.fillStyle = '#ec4899';
+      ctx.font = '800 42px Inter, sans-serif';
+      ctx.fillText('AI & ML FORMULA CIRCUIT', 512, 535);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '700 32px Inter, sans-serif';
+      ctx.fillText('12 MILESTONE LAPS • B.TECH CSE', 512, 600);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 8;
+      const topDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(35.5, 48),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+      topDisc.rotation.x = -Math.PI / 2;
+      topDisc.position.y = 0.38;
+      plazaGroup.add(topDisc);
+
+      scene.add(plazaGroup);
+    }
+    buildCenterInfieldPlaza();
+
+    // =========================================================================
+    // 4. CHECKERED START/FINISH LINE, FLAGS & ROAD SURFACE "GOVIND" LETTERING
+    // =========================================================================
+    function createCheckeredTexture(cols, rows) {
+      const c = document.createElement('canvas');
+      c.width = cols * 64;
+      c.height = rows * 64;
+      const ctx = c.getContext('2d');
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          ctx.fillStyle = (r + col) % 2 === 0 ? '#f8fafc' : '#334155';
+          ctx.fillRect(col * 64, r * 64, 64, 64);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function placeCheckeredLineAndFlags(tPos, includeNameOnAsphalt) {
+      const { pos, tangent, right } = getTrackFrame(tPos);
+      const angle = Math.atan2(tangent.x, tangent.z);
+
+      const strip = new THREE.Mesh(
+        new THREE.PlaneGeometry(TRACK_WIDTH, 3.2),
+        new THREE.MeshBasicMaterial({
+          map: createCheckeredTexture(12, 3),
+          polygonOffset: true,
+          polygonOffsetFactor: -2
+        })
+      );
+      strip.position.set(pos.x, 0.035, pos.z);
+      strip.rotation.x = -Math.PI / 2;
+      strip.rotation.z = angle;
+      scene.add(strip);
+
+      const flagTex = createCheckeredTexture(6, 5);
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.3 });
+
+      [-1, 1].forEach(side => {
+        const fPos = pos.clone().addScaledVector(right, side * (TRACK_WIDTH / 2 + 2.8));
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 8.5, 10), poleMat);
+        pole.position.set(fPos.x, 4.25, fPos.z);
+        pole.castShadow = true;
+        scene.add(pole);
+
+        const banner = new THREE.Mesh(
+          new THREE.BoxGeometry(2.8, 3.2, 0.08),
+          new THREE.MeshLambertMaterial({ map: flagTex })
+        );
+        banner.position.set(fPos.x - side * 1.45, 6.6, fPos.z);
+        banner.rotation.y = angle;
+        banner.castShadow = true;
+        scene.add(banner);
+      });
+
+      if (includeNameOnAsphalt) {
+        const textFrame = getTrackFrame(tPos + 0.022);
+        const textAngle = Math.atan2(textFrame.tangent.x, textFrame.tangent.z);
+
+        const tc = document.createElement('canvas');
+        tc.width = 1024;
+        tc.height = 256;
+        const tctx = tc.getContext('2d');
+        tctx.clearRect(0, 0, 1024, 256);
+        tctx.font = '900 156px Inter, Arial, sans-serif';
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'middle';
+        tctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        tctx.fillText('GOVIND', 512, 132);
+
+        const nameTex = new THREE.CanvasTexture(tc);
+        nameTex.anisotropy = 8;
+        const namePlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(10.5, 2.7),
+          new THREE.MeshBasicMaterial({
+            map: nameTex,
+            transparent: true,
+            polygonOffset: true,
+            polygonOffsetFactor: -3
+          })
+        );
+        namePlane.position.set(textFrame.pos.x, 0.04, textFrame.pos.z);
+        namePlane.rotation.x = -Math.PI / 2;
+        namePlane.rotation.z = textAngle;
+        scene.add(namePlane);
+      }
+    }
+
+    placeCheckeredLineAndFlags(0.002, true);
+
+    // =========================================================================
+    // 5. STYLIZED LOW-POLY ROADSIDE SCENERY (Grass Tufts, Rocks & Trees)
+    // =========================================================================
+    function populateScenery() {
+      const grassMat = new THREE.MeshLambertMaterial({ color: 0x7c9a6e });
+      const darkGrassMat = new THREE.MeshLambertMaterial({ color: 0x628056 });
+      const rockMat = new THREE.MeshLambertMaterial({ color: 0xb8c0c8 });
+      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x9c7a63 });
+      const foliagePink = new THREE.MeshLambertMaterial({ color: 0xf9a8d4 });
+      const foliageMint = new THREE.MeshLambertMaterial({ color: 0x86efac });
+      const foliageSky = new THREE.MeshLambertMaterial({ color: 0x93c5fd });
+
+      const bladeGeo = new THREE.ConeGeometry(0.18, 0.85, 4);
+      const rockGeo = new THREE.DodecahedronGeometry(1.1, 0);
+
+      for (let i = 4; i < TRACK_SEGMENTS - 4; i += 3) {
+        const t = i / TRACK_SEGMENTS;
+        const { pos, right } = getTrackFrame(t);
+
+        [-1, 1].forEach(side => {
+          const dist = TRACK_WIDTH / 2 + 3.4 + Math.random() * 14;
+          const gPos = pos.clone().addScaledVector(right, side * dist);
+
+          for (let b = 0; b < 3; b++) {
+            const blade = new THREE.Mesh(bladeGeo, b % 2 === 0 ? grassMat : darkGrassMat);
+            blade.position.set(
+              gPos.x + (Math.random() - 0.5) * 1.1,
+              0.35,
+              gPos.z + (Math.random() - 0.5) * 1.1
+            );
+            blade.rotation.z = (Math.random() - 0.5) * 0.35;
+            blade.scale.y = 0.7 + Math.random() * 0.7;
+            scene.add(blade);
+          }
+
+          if (i % 18 === 0) {
+            const treeDist = TRACK_WIDTH / 2 + 8.5 + Math.random() * 14;
+            const tPos = pos.clone().addScaledVector(right, side * treeDist);
+            if (tPos.length() < 46) return;
+
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 2.2, 6), trunkMat);
+            trunk.position.set(tPos.x, 1.0, tPos.z);
+            trunk.castShadow = true;
+            scene.add(trunk);
+
+            const canopyMat = [foliageMint, foliagePink, foliageSky][i % 3];
+            const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(1.9 + Math.random() * 0.6, 1), canopyMat);
+            canopy.position.set(tPos.x, 3.1, tPos.z);
+            canopy.castShadow = true;
+            scene.add(canopy);
+          } else if (i % 27 === 0) {
+            const rDist = TRACK_WIDTH / 2 + 5.5 + Math.random() * 8;
+            const rPos = pos.clone().addScaledVector(right, side * rDist);
+            const rock = new THREE.Mesh(rockGeo, rockMat);
+            rock.position.set(rPos.x, 0.45, rPos.z);
+            rock.scale.set(1 + Math.random(), 0.7 + Math.random() * 0.5, 1 + Math.random());
+            rock.rotation.y = Math.random() * Math.PI;
+            rock.castShadow = true;
+            scene.add(rock);
+          }
+        });
+      }
+    }
+    populateScenery();
+
+    // =========================================================================
+    // 6. OVERHEAD HIGHWAY GANTRY BILLBOARDS (High-DPI Crisp UI Cards)
+    // =========================================================================
+    function createBillboardTexture(m, index) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280;
+      canvas.height = 720;
+      const ctx = canvas.getContext('2d');
+
+      roundRect(ctx, 0, 0, 1280, 720, 36, true, false);
+      ctx.fillStyle = '#f8fafc';
+      roundRect(ctx, 12, 12, 1256, 696, 28, true, false);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 4;
+      roundRect(ctx, 12, 12, 1256, 696, 28, false, true);
+
+      ctx.fillStyle = m.badgeColor;
+      ctx.globalAlpha = 0.06;
+      ctx.beginPath();
+      ctx.arc(1060, 480, 220, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1.0;
+
+      ctx.fillStyle = m.badgeColor;
+      roundRect(ctx, 64, 56, 56, 56, 14, true, false);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 28px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(index + 1).padStart(2, '0'), 92, 85);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = m.badgeColor;
+      ctx.font = '800 22px Inter, Arial, sans-serif';
+      ctx.fillText(m.category, 140, 72);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 22px Inter, Arial, sans-serif';
+      ctx.fillText(m.org.slice(0, 58), 140, 102);
+
+      ctx.fillStyle = '#e2e8f0';
+      roundRect(ctx, 1055, 56, 160, 46, 23, true, false);
+      ctx.fillStyle = '#334155';
+      ctx.font = '800 22px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🏁 ${String(index + 1).padStart(2, '0')} / ${MILESTONES.length}`, 1135, 80);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = m.badgeColor;
+      ctx.font = '900 74px Inter, Arial, sans-serif';
+      ctx.fillText(m.year, 64, 215);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 44px Inter, Arial, sans-serif';
+      ctx.fillText(m.title, 64, 285);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 28px Inter, Arial, sans-serif';
+      ctx.fillText(m.subtitle, 64, 332);
+
+      const lineGrad = ctx.createLinearGradient(64, 365, 320, 365);
+      lineGrad.addColorStop(0, '#ec4899');
+      lineGrad.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = lineGrad;
+      roundRect(ctx, 64, 360, 240, 8, 4, true, false);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '500 26px Inter, Arial, sans-serif';
+      let yCursor = 415;
+      m.bullets.slice(0, 2).forEach(bullet => {
+        const wrapped = wrapCanvasText(ctx, '• ' + bullet, 1130);
+        wrapped.slice(0, 2).forEach(line => {
+          ctx.fillText(line, 64, yCursor);
+          yCursor += 36;
+        });
+        yCursor += 8;
+      });
+
+      const startX = 76;
+      const dotY = 656;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(startX, dotY);
+      ctx.lineTo(startX + (MILESTONES.length - 1) * 44, dotY);
+      ctx.stroke();
+
+      for (let i = 0; i < MILESTONES.length; i++) {
+        const cx = startX + i * 44;
+        ctx.beginPath();
+        ctx.arc(cx, dotY, i === index ? 11 : 6, 0, Math.PI * 2);
+        ctx.fillStyle = i === index ? m.badgeColor : '#94a3b8';
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 8;
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let current = '';
+      for (let w of words) {
+        const test = current ? current + ' ' + w : w;
+        if (ctx.measureText(test).width > maxWidth) {
+          lines.push(current);
+          current = w;
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    const trussMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.55, roughness: 0.35 });
+    const blueBeamMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, metalness: 0.4, roughness: 0.4 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.5, roughness: 0.4 });
+
+    MILESTONES.forEach((m, idx) => {
+      const { pos, tangent } = getTrackFrame(m.t);
+      const angle = Math.atan2(tangent.x, tangent.z);
+
+      const gantryGroup = new THREE.Group();
+      gantryGroup.position.copy(pos);
+      gantryGroup.rotation.y = angle;
+
+      const spanHalf = TRACK_WIDTH / 2 + 2.8;
+      const gantryHeight = 10.6;
+
+      [-spanHalf, spanHalf].forEach(xPos => {
+        const col1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, gantryHeight, 0.24), trussMat);
+        col1.position.set(xPos, gantryHeight / 2, -0.45);
+        col1.castShadow = true;
+        gantryGroup.add(col1);
+
+        const col2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, gantryHeight, 0.24), trussMat);
+        col2.position.set(xPos, gantryHeight / 2, 0.45);
+        col2.castShadow = true;
+        gantryGroup.add(col2);
+
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 1.4), frameMat);
+        base.position.set(xPos, 0.22, 0);
+        gantryGroup.add(base);
+      });
+
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(spanHalf * 2 + 1.2, 0.32, 1.1), blueBeamMat);
+      topBar.position.set(0, gantryHeight, 0);
+      gantryGroup.add(topBar);
+
+      const lowerTruss = new THREE.Mesh(new THREE.BoxGeometry(spanHalf * 2 + 0.6, 0.22, 1.0), trussMat);
+      lowerTruss.position.set(0, gantryHeight - 1.1, 0);
+      gantryGroup.add(lowerTruss);
+
+      const boardW = 11.4;
+      const boardH = 6.4;
+      const boardY = 6.35;
+      const boardX = idx % 2 === 0 ? 1.4 : -1.4;
+
+      const casing = new THREE.Mesh(new THREE.BoxGeometry(boardW + 0.55, boardH + 0.55, 0.45), frameMat);
+      casing.position.set(boardX, boardY, 0);
+      casing.castShadow = true;
+      gantryGroup.add(casing);
+
+      const screenTex = createBillboardTexture(m, idx);
+      const screenMat = new THREE.MeshBasicMaterial({ map: screenTex });
+      const screenFront = new THREE.Mesh(new THREE.PlaneGeometry(boardW, boardH), screenMat);
+      screenFront.position.set(boardX, boardY, -0.24);
+      screenFront.rotation.y = Math.PI;
+      gantryGroup.add(screenFront);
+
+      const screenBack = new THREE.Mesh(new THREE.PlaneGeometry(boardW, boardH), screenMat);
+      screenBack.position.set(boardX, boardY, 0.24);
+      gantryGroup.add(screenBack);
+
+      scene.add(gantryGroup);
+    });
+
+    // =========================================================================
+    // 7. DETAILED 3D FORMULA-1 RACE CARS (Player + Livery Switcher + 2 AI Rivals)
+    // =========================================================================
+    const LIVERIES = [
+      { name: 'Pastel Aero', primary: 0xf48fb1, secondary: 0x7dd3fc, rim: 0xf472b6 },
+      { name: 'Cyber Emerald', primary: 0x10b981, secondary: 0x0f172a, rim: 0x34d399 },
+      { name: 'Scuderia Gold', primary: 0xe11d48, secondary: 0xfbbf24, rim: 0xfbbf24 }
+    ];
+
+    function createFormula1CarInstance(livery) {
+      const group = new THREE.Group();
+      const carWheels = [];
+
+      const primaryMat = new THREE.MeshStandardMaterial({
+        color: livery.primary,
+        roughness: 0.22,
+        metalness: 0.3
+      });
+      const secondaryMat = new THREE.MeshStandardMaterial({
+        color: livery.secondary,
+        roughness: 0.25,
+        metalness: 0.28
+      });
+      const carbonMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        roughness: 0.65,
+        metalness: 0.3
+      });
+      const tireMat = new THREE.MeshStandardMaterial({
+        color: 0x1e2229,
+        roughness: 0.85,
+        metalness: 0.1
+      });
+      const rimMat = new THREE.MeshBasicMaterial({ color: livery.rim });
+
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.48, 3.6), primaryMat);
+      chassis.position.set(0, 0.48, 0);
+      chassis.castShadow = true;
+      group.add(chassis);
+
+      const noseGeo = new THREE.ConeGeometry(0.56, 1.75, 4);
+      noseGeo.rotateY(Math.PI / 4);
+      noseGeo.rotateX(Math.PI / 2);
+      const nose = new THREE.Mesh(noseGeo, primaryMat);
+      nose.scale.set(1.0, 0.55, 1.0);
+      nose.position.set(0, 0.42, 2.55);
+      nose.castShadow = true;
+      group.add(nose);
+
+      [-0.78, 0.78].forEach(xSide => {
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 1.85), secondaryMat);
+        pod.position.set(xSide, 0.46, -0.2);
+        pod.castShadow = true;
+        group.add(pod);
+      });
+
+      const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 1.25), primaryMat);
+      airbox.position.set(0, 0.85, -0.55);
+      airbox.castShadow = true;
+      group.add(airbox);
+
+      const cockpitHole = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.2, 0.85), carbonMat);
+      cockpitHole.position.set(0, 0.72, 0.35);
+      group.add(cockpitHole);
+
+      const helmet = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2, metalness: 0.4 })
+      );
+      helmet.position.set(0, 0.86, 0.28);
+      group.add(helmet);
+
+      const visor = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.1, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 })
+      );
+      visor.position.set(0, 0.87, 0.43);
+      group.add(visor);
+
+      const frontWingMain = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.08, 0.58), secondaryMat);
+      frontWingMain.position.set(0, 0.22, 3.15);
+      frontWingMain.castShadow = true;
+      group.add(frontWingMain);
+
+      const frontWingFlap = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.06, 0.28), primaryMat);
+      frontWingFlap.position.set(0, 0.3, 3.0);
+      frontWingFlap.rotation.x = 0.25;
+      group.add(frontWingFlap);
+
+      [-1.28, 1.28].forEach(xEnd => {
+        const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.68), primaryMat);
+        endplate.position.set(xEnd, 0.32, 3.12);
+        group.add(endplate);
+      });
+
+      const rearPillar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.65, 0.4), carbonMat);
+      rearPillar.position.set(0, 0.85, -1.75);
+      group.add(rearPillar);
+
+      const rearWingTop = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.1, 0.52), primaryMat);
+      rearWingTop.position.set(0, 1.18, -1.85);
+      rearWingTop.castShadow = true;
+      group.add(rearWingTop);
+
+      const rearWingDrs = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 0.26), secondaryMat);
+      rearWingDrs.position.set(0, 1.32, -1.96);
+      rearWingDrs.rotation.x = 0.3;
+      group.add(rearWingDrs);
+
+      [-1.08, 1.08].forEach(xEnd => {
+        const rEndplate = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.66, 0.72), primaryMat);
+        rEndplate.position.set(xEnd, 1.1, -1.85);
+        rEndplate.castShadow = true;
+        group.add(rEndplate);
+      });
+
+      const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.14, 0.55), carbonMat);
+      diffuser.position.set(0, 0.2, -1.92);
+      diffuser.rotation.x = -0.18;
+      group.add(diffuser);
+
+      const exhaust = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, 0.35, 12),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.2 })
+      );
+      exhaust.rotation.x = Math.PI / 2;
+      exhaust.position.set(0, 0.55, -1.95);
+      group.add(exhaust);
+
+      const flameGeo = new THREE.ConeGeometry(0.16, 1.1, 12);
+      flameGeo.rotateX(-Math.PI / 2);
+      const nitroFlame = new THREE.Mesh(
+        flameGeo,
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+      );
+      nitroFlame.position.set(0, 0.55, -2.55);
+      nitroFlame.visible = false;
+      group.add(nitroFlame);
+
+      const wheelSpecs = [
+        { x: -1.12, y: 0.44, z: 1.95, r: 0.44, w: 0.46, front: true },
+        { x: 1.12, y: 0.44, z: 1.95, r: 0.44, w: 0.46, front: true },
+        { x: -1.18, y: 0.48, z: -1.45, r: 0.48, w: 0.58, front: false },
+        { x: 1.18, y: 0.48, z: -1.45, r: 0.48, w: 0.58, front: false }
+      ];
+
+      wheelSpecs.forEach(spec => {
+        const pivot = new THREE.Group();
+        pivot.position.set(spec.x, spec.y, spec.z);
+
+        const tireGeo = new THREE.CylinderGeometry(spec.r, spec.r, spec.w, 24);
+        tireGeo.rotateZ(Math.PI / 2);
+        const tire = new THREE.Mesh(tireGeo, tireMat);
+        tire.castShadow = true;
+
+        const ringGeo = new THREE.TorusGeometry(spec.r * 0.65, 0.03, 8, 24);
+        ringGeo.rotateY(Math.PI / 2);
+        const ringOut = new THREE.Mesh(ringGeo, rimMat);
+        ringOut.position.x = (spec.x < 0 ? -1 : 1) * (spec.w / 2 + 0.005);
+        tire.add(ringOut);
+
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(spec.x) * 0.85, 0.06, 0.14), carbonMat);
+        arm.position.set(-spec.x * 0.45, 0, 0);
+        group.add(arm);
+
+        pivot.add(tire);
+        group.add(pivot);
+        carWheels.push({ pivot, tire, front: spec.front });
+      });
+
+      scene.add(group);
+      return {
+        group,
+        wheels: carWheels,
+        nitroFlame,
+        setLivery(newLiv) {
+          primaryMat.color.setHex(newLiv.primary);
+          secondaryMat.color.setHex(newLiv.secondary);
+          rimMat.color.setHex(newLiv.rim);
+        }
+      };
+    }
+
+    const playerCarObj = createFormula1CarInstance(LIVERIES[0]);
+    const carGroup = playerCarObj.group;
+    const wheels = playerCarObj.wheels;
+
+    const aiRivals = [
+      { obj: createFormula1CarInstance(LIVERIES[1]), t: 0.014, lateral: -3.2, speed: 34 },
+      { obj: createFormula1CarInstance(LIVERIES[2]), t: 0.024, lateral: 3.2, speed: 39 }
+    ];
+
+    // =========================================================================
+    // 8. VEHICLE PHYSICS, AERIAL OVERVIEW MODE, START LIGHTS & INPUT CONTROLS
+    // =========================================================================
+    const state = {
+      t: 0.0,
+      lap: 1,
+      lateralOffset: 0,
+      speed: 0,
+      steerAngle: 0,
+      autoCruise: false,
+      cameraMode: 'overview',
+      overviewAngle: 0.65,
+      raceStarted: false,
+      activeMilestone: 0,
+      keys: {
+        forward: false,
+        backward: false,
+        left: false,
+        right: false,
+        nitro: false
+      }
+    };
+
+    let cameraInitialized = false;
+
+    function syncCarTransform(dt = 0.016) {
+      const { pos, tangent, right } = getTrackFrame(state.t);
+      const carWorldPos = pos.clone().addScaledVector(right, state.lateralOffset);
+      carGroup.position.copy(carWorldPos);
+
+      const targetLook = carWorldPos.clone().add(tangent).addScaledVector(right, state.steerAngle * 0.42);
+      carGroup.lookAt(targetLook);
+      carGroup.rotation.z = -state.steerAngle * 0.12 * Math.min(1, Math.abs(state.speed) / 30);
+
+      playerCarObj.nitroFlame.visible = state.keys.nitro && state.speed > 8;
+      if (playerCarObj.nitroFlame.visible) {
+        playerCarObj.nitroFlame.scale.z = 0.8 + Math.random() * 0.6;
+      }
+
+      wheels.forEach(w => {
+        w.tire.rotation.x += state.speed * dt * 1.4;
+        if (w.front) {
+          w.pivot.rotation.y = -state.steerAngle * 0.45;
+        }
+      });
+
+      aiRivals.forEach(ai => {
+        if (state.raceStarted) {
+          ai.t = (ai.t + (ai.speed * dt) / trackLength) % 1;
+        }
+        const f = getTrackFrame(ai.t);
+        const aiPos = f.pos.clone().addScaledVector(f.right, ai.lateral);
+        ai.obj.group.position.copy(aiPos);
+        ai.obj.group.lookAt(aiPos.clone().add(f.tangent));
+        ai.obj.wheels.forEach(w => {
+          w.tire.rotation.x += (state.raceStarted ? ai.speed : 0) * dt * 1.4;
+        });
+      });
+    }
+    syncCarTransform();
+
+    const startOverlay = document.getElementById('start-overlay');
+    const countdownOverlay = document.getElementById('countdown-overlay');
+    const countdownText = document.getElementById('countdown-text');
+    const startLights = document.querySelectorAll('.start-light');
+
+    document.querySelectorAll('.livery-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-livery'), 10);
+        playerCarObj.setLivery(LIVERIES[idx]);
+        document.querySelectorAll('.livery-btn').forEach(b => {
+          b.classList.remove('border-pink-500', 'bg-pink-50', 'text-pink-700');
+          b.classList.add('border-transparent', 'bg-slate-100', 'text-slate-700');
+        });
+        btn.classList.remove('border-transparent', 'bg-slate-100', 'text-slate-700');
+        btn.classList.add('border-pink-500', 'bg-pink-50', 'text-pink-700');
+      });
+    });
+
+    function triggerRaceLaunch(withAutoCruise = false) {
+      startOverlay.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(() => startOverlay.classList.add('hidden'), 450);
+
+      state.cameraMode = 'chase';
+      cameraInitialized = false;
+
+      countdownOverlay.classList.remove('hidden');
+      countdownOverlay.classList.add('flex');
+      startLights.forEach(l => l.className = 'start-light w-6 h-6 rounded-full bg-slate-300');
+      countdownText.textContent = '3';
+
+      setTimeout(() => {
+        startLights[0].className = 'start-light w-6 h-6 rounded-full bg-rose-500 shadow-lg shadow-rose-400';
+        countdownText.textContent = '2';
+      }, 350);
+
+      setTimeout(() => {
+        startLights[1].className = 'start-light w-6 h-6 rounded-full bg-amber-400 shadow-lg shadow-amber-300';
+        countdownText.textContent = '1';
+      }, 700);
+
+      setTimeout(() => {
+        startLights[2].className = 'start-light w-6 h-6 rounded-full bg-emerald-500 shadow-lg shadow-emerald-400';
+        countdownText.textContent = 'GO! 🏁';
+        state.raceStarted = true;
+        if (withAutoCruise) {
+          setAutoCruise(true);
+        } else {
+          state.speed = 24;
+        }
+      }, 1050);
+
+      setTimeout(() => {
+        countdownOverlay.classList.add('hidden');
+        countdownOverlay.classList.remove('flex');
+      }, 1650);
+    }
+
+    document.getElementById('btn-start-race').addEventListener('click', () => triggerRaceLaunch(false));
+    document.getElementById('btn-start-autocruise').addEventListener('click', () => triggerRaceLaunch(true));
+    document.getElementById('btn-start-resume').addEventListener('click', openResumeModal);
+
+    document.getElementById('btn-overview-cam').addEventListener('click', () => {
+      if (state.cameraMode === 'overview') {
+        state.cameraMode = 'chase';
+        startOverlay.classList.add('hidden');
+        state.raceStarted = true;
+      } else {
+        state.cameraMode = 'overview';
+        setAutoCruise(false);
+        startOverlay.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+      }
+    });
+
+    // Keyboard Event Listeners
+    window.addEventListener('keydown', (e) => {
+      const modalOpen = !document.getElementById('detail-modal').classList.contains('hidden') ||
+                        !document.getElementById('resume-modal').classList.contains('hidden');
+      if (e.key === 'Escape') {
+        closeDetailModal();
+        closeResumeModal();
+        return;
+      }
+      if (modalOpen) return;
+
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') { state.keys.forward = true; disableAutoCruiseOnManual(); }
+      if (k === 's' || e.key === 'ArrowDown') { state.keys.backward = true; disableAutoCruiseOnManual(); }
+      if (k === 'a' || e.key === 'ArrowLeft') { state.keys.left = true; disableAutoCruiseOnManual(); }
+      if (k === 'd' || e.key === 'ArrowRight') { state.keys.right = true; disableAutoCruiseOnManual(); }
+      if (e.code === 'Space') { e.preventDefault(); state.keys.nitro = true; }
+      if (k === 'e') { openDetailModal(state.activeMilestone); }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') state.keys.forward = false;
+      if (k === 's' || e.key === 'ArrowDown') state.keys.backward = false;
+      if (k === 'a' || e.key === 'ArrowLeft') state.keys.left = false;
+      if (k === 'd' || e.key === 'ArrowRight') state.keys.right = false;
+      if (e.code === 'Space') state.keys.nitro = false;
+    });
+
+    // Mobile Touch Button Bindings
+    function bindTouchButton(id, keyName, isManualDrive = true) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const start = (e) => {
+        e.preventDefault();
+        btn.classList.add('active');
+        state.keys[keyName] = true;
+        if (isManualDrive) disableAutoCruiseOnManual();
+      };
+      const end = (e) => {
+        e.preventDefault();
+        btn.classList.remove('active');
+        state.keys[keyName] = false;
+      };
+      btn.addEventListener('touchstart', start, { passive: false });
+      btn.addEventListener('touchend', end, { passive: false });
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('mouseup', end);
+      btn.addEventListener('mouseleave', end);
+    }
+
+    bindTouchButton('touch-left', 'left', true);
+    bindTouchButton('touch-right', 'right', true);
+    bindTouchButton('touch-gas', 'forward', true);
+    bindTouchButton('touch-brake', 'backward', true);
+    bindTouchButton('touch-nitro', 'nitro', false);
+
+    // Auto-Cruise Toggle
+    const btnAutopilot = document.getElementById('btn-autopilot');
+    const autopilotDot = document.getElementById('autopilot-dot');
+    const autopilotLabel = document.getElementById('autopilot-label');
+
+    function setAutoCruise(enabled) {
+      state.autoCruise = enabled;
+      if (enabled) {
+        autopilotDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+        autopilotLabel.textContent = 'Auto-Cruise: ON';
+        btnAutopilot.classList.add('bg-sky-500', 'text-white');
+      } else {
+        autopilotDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        autopilotLabel.textContent = 'Auto-Cruise: OFF';
+        btnAutopilot.classList.remove('bg-sky-500', 'text-white');
+      }
+    }
+
+    function disableAutoCruiseOnManual() {
+      if (state.autoCruise) setAutoCruise(false);
+    }
+
+    btnAutopilot.addEventListener('click', () => {
+      if (!state.raceStarted) {
+        triggerRaceLaunch(true);
+      } else {
+        setAutoCruise(!state.autoCruise);
+      }
+    });
+
+    // Restart Button
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      state.t = 0.0;
+      state.lap = 1;
+      state.lateralOffset = 0;
+      state.speed = 0;
+      state.steerAngle = 0;
+      state.cameraMode = 'chase';
+      state.raceStarted = true;
+      startOverlay.classList.add('hidden');
+      setAutoCruise(false);
+    });
+
+    // Jump to Milestone Helper
+    function jumpToMilestone(index) {
+      const m = MILESTONES[index];
+      if (!m) return;
+      state.t = ((m.t - 0.015) + 1) % 1;
+      state.lateralOffset = 0;
+      state.speed = 20;
+      state.steerAngle = 0;
+      state.cameraMode = 'chase';
+      state.raceStarted = true;
+      startOverlay.classList.add('hidden');
+    }
+
+    // Interactive Circular Track Mini-Map Radar Renderer
+    const minimapCanvas = document.getElementById('circular-minimap');
+    const mmCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
+
+    function drawCircularMinimap() {
+      if (!mmCtx) return;
+      const w = minimapCanvas.width;
+      const h = minimapCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = 0.41;
+
+      mmCtx.clearRect(0, 0, w, h);
+
+      mmCtx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const pt = trackCurve.getPointAt(i / 120);
+        const sx = cx + pt.x * scale;
+        const sy = cy + pt.z * scale;
+        if (i === 0) mmCtx.moveTo(sx, sy);
+        else mmCtx.lineTo(sx, sy);
+      }
+      mmCtx.closePath();
+      mmCtx.strokeStyle = '#cbd5e1';
+      mmCtx.lineWidth = 7;
+      mmCtx.stroke();
+
+      mmCtx.strokeStyle = '#475569';
+      mmCtx.lineWidth = 3;
+      mmCtx.stroke();
+
+      MILESTONES.forEach((m, idx) => {
+        const pt = trackCurve.getPointAt(m.t);
+        const sx = cx + pt.x * scale;
+        const sy = cy + pt.z * scale;
+        mmCtx.beginPath();
+        mmCtx.arc(sx, sy, idx === state.activeMilestone ? 5.2 : 3.5, 0, Math.PI * 2);
+        mmCtx.fillStyle = m.badgeColor;
+        mmCtx.fill();
+        mmCtx.strokeStyle = '#ffffff';
+        mmCtx.lineWidth = 1.2;
+        mmCtx.stroke();
+      });
+
+      aiRivals.forEach(ai => {
+        const pt = trackCurve.getPointAt(ai.t);
+        mmCtx.beginPath();
+        mmCtx.arc(cx + pt.x * scale, cy + pt.z * scale, 3.2, 0, Math.PI * 2);
+        mmCtx.fillStyle = '#0ea5e9';
+        mmCtx.fill();
+      });
+
+      const pPt = trackCurve.getPointAt(state.t);
+      const px = cx + pPt.x * scale;
+      const py = cy + pPt.z * scale;
+      mmCtx.beginPath();
+      mmCtx.arc(px, py, 5.5, 0, Math.PI * 2);
+      mmCtx.fillStyle = '#ec4899';
+      mmCtx.fill();
+      mmCtx.strokeStyle = '#ffffff';
+      mmCtx.lineWidth = 2;
+      mmCtx.stroke();
+    }
+
+    if (minimapCanvas) {
+      minimapCanvas.addEventListener('click', (e) => {
+        const rect = minimapCanvas.getBoundingClientRect();
+        const clickX = (e.clientX - rect.left) * (minimapCanvas.width / rect.width);
+        const clickY = (e.clientY - rect.top) * (minimapCanvas.height / rect.height);
+        const cx = minimapCanvas.width / 2;
+        const cy = minimapCanvas.height / 2;
+        const scale = 0.41;
+
+        let nearestIdx = 0;
+        let bestDist = Infinity;
+        MILESTONES.forEach((m, idx) => {
+          const pt = trackCurve.getPointAt(m.t);
+          const sx = cx + pt.x * scale;
+          const sy = cy + pt.z * scale;
+          const d = Math.hypot(clickX - sx, clickY - sy);
+          if (d < bestDist) {
+            bestDist = d;
+            nearestIdx = idx;
+          }
+        });
+        jumpToMilestone(nearestIdx);
+      });
+    }
+
+    document.querySelectorAll('.nav-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const zoneIdx = parseInt(btn.getAttribute('data-zone'), 10);
+        jumpToMilestone(zoneIdx);
+      });
+    });
+
+    // =========================================================================
+    // 9. UI MODALS & PROXIMITY HUD LOGIC
+    // =========================================================================
+    const proximityHud = document.getElementById('proximity-hud');
+    const proxBadge = document.getElementById('prox-badge');
+    const proxYear = document.getElementById('prox-year');
+    const proxTitle = document.getElementById('prox-title');
+    const proxSubtitle = document.getElementById('prox-subtitle');
+
+    const detailModal = document.getElementById('detail-modal');
+    const resumeModal = document.getElementById('resume-modal');
+
+    function openDetailModal(index) {
+      const m = MILESTONES[index] || MILESTONES[0];
+      state.activeMilestone = m.id;
+      document.getElementById('modal-category').textContent = `${m.category} (${String(m.id + 1).padStart(2, '0')} / ${MILESTONES.length})`;
+      document.getElementById('modal-date').textContent = m.year;
+      document.getElementById('modal-title').textContent = m.title;
+      document.getElementById('modal-org').textContent = m.org;
+
+      const bodyEl = document.getElementById('modal-body');
+      bodyEl.innerHTML = m.bullets.map(b => `
+        <div class="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+          <span class="w-2 h-2 rounded-full bg-pink-500 mt-1.5 shrink-0"></span>
+          <span>${b}</span>
+        </div>
+      `).join('');
+
+      detailModal.classList.remove('hidden');
+      detailModal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      detailModal.classList.add('hidden');
+      detailModal.classList.remove('flex');
+    }
+
+    function openResumeModal() {
+      resumeModal.classList.remove('hidden');
+      resumeModal.classList.add('flex');
+    }
+
+    function closeResumeModal() {
+      resumeModal.classList.add('hidden');
+      resumeModal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-inspect-milestone').addEventListener('click', () => openDetailModal(state.activeMilestone));
+    document.getElementById('btn-next-milestone').addEventListener('click', () => {
+      const next = (state.activeMilestone + 1) % MILESTONES.length;
+      jumpToMilestone(next);
+    });
+    document.getElementById('close-detail-modal').addEventListener('click', closeDetailModal);
+    document.getElementById('modal-prev-btn').addEventListener('click', () => {
+      const prev = (state.activeMilestone - 1 + MILESTONES.length) % MILESTONES.length;
+      openDetailModal(prev);
+      jumpToMilestone(prev);
+    });
+    document.getElementById('modal-next-btn').addEventListener('click', () => {
+      const next = (state.activeMilestone + 1) % MILESTONES.length;
+      openDetailModal(next);
+      jumpToMilestone(next);
+    });
+
+    document.getElementById('btn-resume-modal').addEventListener('click', openResumeModal);
+    document.getElementById('close-resume-modal').addEventListener('click', closeResumeModal);
+
+    detailModal.addEventListener('click', (e) => { if (e.target === detailModal) closeDetailModal(); });
+    resumeModal.addEventListener('click', (e) => { if (e.target === resumeModal) closeResumeModal(); });
+
+    const speedValEl = document.getElementById('speed-value');
+    const nitroIndEl = document.getElementById('nitro-indicator');
+    const zoneLabelEl = document.getElementById('current-zone-label');
+    const progPctEl = document.getElementById('progress-percent');
+    const progBarEl = document.getElementById('track-progress-bar');
+
+    function updateHUD() {
+      const kmh = Math.round(Math.abs(state.speed) * 4.2);
+      speedValEl.textContent = kmh;
+
+      if (state.keys.nitro && state.speed > 5) {
+        nitroIndEl.textContent = 'NITRO BOOST';
+        nitroIndEl.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-pink-500 text-white';
+      } else if (state.autoCruise) {
+        nitroIndEl.textContent = 'AUTOPILOT';
+        nitroIndEl.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+      } else {
+        nitroIndEl.textContent = 'READY';
+        nitroIndEl.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-100 text-sky-700';
+      }
+
+      const pct = Math.min(100, Math.max(0, Math.round(state.t * 100)));
+      progPctEl.textContent = `${pct}%`;
+      progBarEl.style.width = `${pct}%`;
+      const lapEl = document.getElementById('lap-counter');
+      if (lapEl) lapEl.textContent = `LAP ${state.lap}`;
+
+      drawCircularMinimap();
+
+      let closestIdx = 0;
+      let minDist = Infinity;
+      MILESTONES.forEach((m, idx) => {
+        const rawDiff = Math.abs(state.t - m.t);
+        const d = Math.min(rawDiff, 1 - rawDiff);
+        if (d < minDist) {
+          minDist = d;
+          closestIdx = idx;
+        }
+      });
+
+      state.activeMilestone = closestIdx;
+      const activeM = MILESTONES[closestIdx];
+      zoneLabelEl.textContent = activeM.category;
+
+      if (minDist < 0.045) {
+        proxBadge.textContent = `MILESTONE ${String(closestIdx + 1).padStart(2, '0')} / ${MILESTONES.length}`;
+        proxYear.textContent = activeM.year;
+        proxTitle.textContent = activeM.title;
+        proxSubtitle.textContent = activeM.subtitle;
+        proximityHud.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+      } else {
+        proximityHud.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+      }
+    }
+
+    // =========================================================================
+    // 10. MAIN ANIMATION & CHASE CAMERA LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const camCurrentPos = new THREE.Vector3();
+    const camCurrentLook = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      const maxSpeed = state.keys.nitro ? 76 : 52;
+      const accel = state.keys.nitro ? 58 : 36;
+      const brakeDecel = 55;
+      const friction = 16;
+
+      if (state.autoCruise) {
+        let targetCruiseSpeed = 30;
+        MILESTONES.forEach(m => {
+          const rawDiff = Math.abs(state.t - m.t);
+          if (Math.min(rawDiff, 1 - rawDiff) < 0.018) targetCruiseSpeed = 15;
+        });
+        state.speed += (targetCruiseSpeed - state.speed) * dt * 2.5;
+        state.lateralOffset += (0 - state.lateralOffset) * dt * 3.0;
+        state.steerAngle += (0 - state.steerAngle) * dt * 5.0;
+      } else if (state.raceStarted && state.cameraMode === 'chase') {
+        if (state.keys.forward) {
+          state.speed = Math.min(maxSpeed, state.speed + accel * dt);
+        } else if (state.keys.backward) {
+          state.speed = Math.max(-22, state.speed - brakeDecel * dt);
+        } else {
+          if (Math.abs(state.speed) < 0.4) {
+            state.speed = 0;
+          } else {
+            state.speed -= Math.sign(state.speed) * friction * dt;
+          }
+        }
+
+        const targetSteer = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
+        state.steerAngle += (targetSteer - state.steerAngle) * dt * 8.5;
+
+        if (Math.abs(state.speed) > 0.5) {
+          const dirSign = state.speed >= 0 ? 1 : -1;
+          state.lateralOffset += state.steerAngle * dirSign * Math.min(1.2, Math.abs(state.speed) / 25) * 11.5 * dt;
+        }
+        const maxLat = TRACK_WIDTH / 2 + 1.1;
+        state.lateralOffset = Math.max(-maxLat, Math.min(maxLat, state.lateralOffset));
+      }
+
+      const nextT = state.t + (state.speed * dt) / trackLength;
+      if (nextT >= 1) state.lap += 1;
+      state.t = ((nextT % 1) + 1) % 1;
+
+      syncCarTransform(dt);
+
+      if (state.cameraMode === 'overview') {
+        state.overviewAngle += dt * 0.14;
+        const orbitRadius = 215;
+        const orbitHeight = 195;
+        const aerialPos = new THREE.Vector3(
+          Math.cos(state.overviewAngle) * orbitRadius,
+          orbitHeight,
+          Math.sin(state.overviewAngle) * orbitRadius
+        );
+        camCurrentPos.lerp(aerialPos, 1 - Math.exp(-3.5 * dt));
+        camCurrentLook.lerp(new THREE.Vector3(0, 0, 0), 1 - Math.exp(-4.0 * dt));
+        camera.position.copy(camCurrentPos);
+        camera.lookAt(camCurrentLook);
+      } else {
+        const { tangent, right } = getTrackFrame(state.t);
+        const carPos = carGroup.position;
+
+        const speedRatio = Math.min(1, Math.abs(state.speed) / 76);
+        const camDistance = 8.4 + speedRatio * 1.8;
+        const camHeight = 3.7 + speedRatio * 0.45;
+
+        const desiredCamPos = carPos.clone()
+          .addScaledVector(tangent, -camDistance)
+          .addScaledVector(right, state.steerAngle * -0.9)
+          .add(new THREE.Vector3(0, camHeight, 0));
+
+        const desiredLookAt = carPos.clone()
+          .addScaledVector(tangent, 11.5)
+          .add(new THREE.Vector3(0, 1.85, 0));
+
+        if (!cameraInitialized) {
+          camCurrentPos.copy(desiredCamPos);
+          camCurrentLook.copy(desiredLookAt);
+          cameraInitialized = true;
+        } else {
+          camCurrentPos.lerp(desiredCamPos, 1 - Math.exp(-6.5 * dt));
+          camCurrentLook.lerp(desiredLookAt, 1 - Math.exp(-9.5 * dt));
+        }
+
+        camera.position.copy(camCurrentPos);
+        camera.lookAt(camCurrentLook);
+
+        const targetFov = 58 + speedRatio * 9;
+        if (Math.abs(camera.fov - targetFov) > 0.05) {
+          camera.fov += (targetFov - camera.fov) * dt * 6;
+          camera.updateProjectionMatrix();
+        }
+      }
+
+      skyDome.position.copy(camera.position);
+
+      updateHUD();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.onload = function () {
+      const loader = document.getElementById('loading-screen');
+      setTimeout(() => {
+        loader.style.opacity = '0';
+        setTimeout(() => loader.remove(), 500);
+      }, 450);
+      animate();
+    };
+  </script>
+</body>
+</html>
